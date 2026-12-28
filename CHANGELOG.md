@@ -1,3 +1,9 @@
+## [0.2.1]
+
+### Changed
+
+- Even spacing in the list of pull requests, whose titles underline only on hover.
+
 ## [0.2.0]
 
 ### Added

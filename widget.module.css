@@ -20,7 +20,7 @@
 	flex: 1;
 	flex-direction: column;
 	align-items: flex-start;
-	gap: var(--semantic-dimension-space-gap-xx-small);
+	gap: var(--semantic-dimension-space-gap-x-small);
 	min-inline-size: 0;
 }
 
@@ -29,8 +29,14 @@
 	overflow: hidden;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
+	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-secondary);
 	overflow-wrap: anywhere;
+	text-decoration: none;
+}
+
+.title:hover {
+	text-decoration: underline;
 }
 
 .repo {
@@ -42,13 +48,20 @@
 	white-space: nowrap;
 }
 
+/* As high as its chip, which Elanor lets hang over its line, and set off by the space the lines above have around their
+ * letters and the chip has not. */
 .status {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--semantic-dimension-space-gap-small);
+	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
+	margin-block-start: var(--semantic-dimension-space-gap-xx-small);
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-tertiary);
+}
+
+.status > .chip {
+	margin-block: 0;
 }
 
 .status > [data-ci="failed"] {
@@ -57,4 +70,13 @@
 
 .status > [data-ci="passed"] {
 	color: var(--semantic-color-text-positive);
+}
+
+/* Its glyph level with the title's first line and at the panel's edge: the rest of its box hangs over. */
+.dismiss {
+	--over: calc((1lh - var(--semantic-dimension-size-small)) / 2);
+
+	margin-block: var(--over);
+	margin-inline-end: calc((var(--semantic-dimension-size-icon) - var(--semantic-dimension-size-small)) / 2);
+	font: var(--semantic-typography-ui-secondary);
 }
