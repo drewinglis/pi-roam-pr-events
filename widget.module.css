@@ -60,8 +60,8 @@
 	font: var(--semantic-typography-ui-tertiary);
 }
 
-/* GitHub's colors for these states, in Elanor's fills for text on them, which have no purple: merged takes one of the
- * palette's, a shade darker as the others' own is much more vivid than they are. A draft's is the default. */
+/* GitHub's colors for these states, in Elanor's fills for text on them, which have no purple: merged takes the palette's
+ * 700, as its 600, the others' shade, is far more vivid than they are. A draft's is the default. */
 .status > .chip {
 	--chip-fill: var(--semantic-color-background-fill-primary-neutral);
 
