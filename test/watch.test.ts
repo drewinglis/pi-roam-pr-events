@@ -31,6 +31,7 @@ import {
 	testServer,
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
+import { type PrCard, PrCards } from "../own.ts";
 import { type Fake, fakeForge, GiteaPull, gitCredential } from "./forges.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -59,7 +60,9 @@ beforeEach(async () => {
 	// A copy of the plugin alone: a server takes the Pi Roam in this repository's `node_modules` for plugins inside it.
 	const plugin = join(folder, "plugin");
 	for (const file of await readdir(ROOT))
-		if (file === "plugin.json" || /\.tsx?$/.test(file)) await cp(join(ROOT, file), join(plugin, file));
+		if (/^(plugin|package)\.json$|\.(tsx?|css)$/.test(file)) await cp(join(ROOT, file), join(plugin, file));
+	const widgets = "node_modules/pi-roam-widgets";
+	await cp(join(ROOT, widgets), join(plugin, widgets), { recursive: true });
 	t = await testServer({ plugins: [plugin, TEST_MODEL_PROVIDER] }, context);
 	owner = await machineOwner(t, context);
 	await writeFile(
@@ -239,10 +242,70 @@ it("pauses after ten messages with no person's, and resumes only once one writes
 	pull.comment("drew", "unheard.");
 	await settle();
 	assert.equal(count(await transcript(session), "unheard."), 0);
+	pull.is({ draft: true });
+	await cards(session, ([now]) => now?.state === "draft");
+	pull.is({});
 	await say(session, "Go on.");
 	await has(session, "Resumed.");
 	pull.comment("drew", "heard.");
 	await has(session, "Seen again.");
+});
+
+/** Waits until the session's cards, as the owner's page holds them, are as `wanted` says; answers them. */
+async function cards(session: SessionId, wanted: (cards: readonly PrCard[]) => boolean): Promise<readonly PrCard[]> {
+	const client = await t.client(owner, context);
+	return client.root(async (ctx) => {
+		const held = await ctx.get(PrCards, { session });
+		return until(held.cards, wanted, within("the cards", ctx));
+	}, context);
+}
+
+async function dismiss(session: SessionId): Promise<void> {
+	const client = await t.client(owner, context);
+	await client.root(async (ctx) => {
+		await withTicks(await ctx.get(PrCards, { session }), "edit")!.dismiss({ url: pull.url }, ctx);
+	}, context);
+}
+
+it("shows a card that follows the pull request, and stays after the merge until it is dismissed", async () => {
+	pull.checks([["build", "pending"]]);
+	const session = await sessionWith([call("subscribe", { url: pull.url }), "Watching.", "Seen."]);
+	assert.deepEqual(await cards(session, () => true), []);
+	await say(session, "Watch it.");
+	const [first] = await cards(session, ({ length }) => length === 1);
+	const card = { url: pull.url, title: "Add a thing", repo: "app", number: 7, failing: false } as const;
+	assert.deepEqual(first, { ...card, state: "ready", ci: { passed: 0, pending: 1, failed: 0 } });
+	await assert.rejects(dismiss(session), /only a merged or closed/);
+
+	pull.review("mallory", "REQUEST_CHANGES");
+	pull.checks([["build", "success"]]);
+	await cards(session, ([now]) => now?.state === "changes" && now.ci?.passed === 1);
+	pull.is({ mergeable: false });
+	await cards(session, ([now]) => now?.state === "conflict");
+	pull.is({ state: "closed", merged: true });
+	await cards(session, ([now]) => now?.state === "merged");
+	await has(session, "It was merged.");
+	await settle();
+	assert.equal((await cards(session, () => true)).length, 1);
+	await dismiss(session);
+	await cards(session, ({ length }) => length === 0);
+});
+
+it("takes the card away when the agent stops watching", async () => {
+	const script = [
+		call("subscribe", { url: pull.url }),
+		"Watching.",
+		call("unsubscribe", { url: pull.url }),
+		"Stopped.",
+	];
+	const session = await sessionWith(script);
+	await say(session, "Watch it.");
+	await cards(session, ({ length }) => length === 1);
+	await has(session, "Watching.");
+	await say(session, "Stop.");
+	await cards(session, ({ length }) => length === 0);
+	await settle();
+	assert.deepEqual(await cards(session, () => true), []);
 });
 
 it("refuses a pull request it can't read, and says why", async () => {

@@ -24,6 +24,7 @@ import {
 } from "@earendil-works/pi-roam/v1/server";
 import { serveToolSwitches } from "@earendil-works/pi-roam/v1/server/harness";
 import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
+import { CardStore, serveCards } from "./cards.ts";
 import { PR_SWITCHES, PrEventsKind } from "./contract.ts";
 import { Watches } from "./own.ts";
 import { prEventsPlugin } from "./plugin.ts";
@@ -60,8 +61,10 @@ export default defineFacet((host, self) => {
 
 	serveToolSwitches(host, PrEventsKind, PR_SWITCHES, Switches);
 	serveStore(host);
+	serveCards(host);
 	self.contribute(SessionRemoved, async (session, ctx) => {
 		await (await ctx.get(WatchStore, {})).forget({ session }, ctx);
+		await (await ctx.get(CardStore, {})).forget({ session }, ctx);
 	});
 	host.serve(
 		Watches,

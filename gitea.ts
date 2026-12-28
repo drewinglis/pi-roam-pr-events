@@ -8,6 +8,7 @@ const PAGES_MAX = 20;
 
 type User = { readonly login: string } | null;
 type Pull = {
+	readonly title: string;
 	readonly state: string;
 	readonly merged: boolean;
 	readonly draft: boolean;
@@ -35,6 +36,7 @@ type Review = {
 	readonly html_url: string;
 	readonly submitted_at: string;
 	readonly comments_count: number;
+	readonly dismissed: boolean;
 };
 type LineComment = { readonly path: string; readonly body: string };
 
@@ -76,6 +78,9 @@ export async function readGitea(address: Address, signal: AbortSignal): Promise<
 	]);
 	const published = reviews.filter(({ state }) => REVIEWS[state] !== undefined).slice(-NOTES_READ);
 	return {
+		title: pull.title,
+		draft: pull.draft,
+		review: reviewOf(reviews),
 		state: pull.merged ? "merged" : pull.state === "open" ? "open" : "closed",
 		head: pull.head.sha,
 		// A draft is never mergeable, whether or not it conflicts.
@@ -120,4 +125,13 @@ export async function readGitea(address: Address, signal: AbortSignal): Promise<
 			)),
 		],
 	};
+}
+
+/** What `reviews`, the oldest first, come to: each person's last one that decides counts. */
+function reviewOf(reviews: readonly Review[]): PullRequest["review"] {
+	const last = new Map<string, string>();
+	for (const { user, state, dismissed } of reviews)
+		if (!dismissed && (state === "APPROVED" || state === "REQUEST_CHANGES")) last.set(user?.login ?? "ghost", state);
+	const states = [...last.values()];
+	return states.includes("REQUEST_CHANGES") ? "changes" : states.includes("APPROVED") ? "approved" : null;
 }

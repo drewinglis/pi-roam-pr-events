@@ -75,7 +75,14 @@ export class GiteaPull {
 	}
 
 	is(change: object): void {
-		const base = { state: "open", merged: false, draft: false, mergeable: true, head: { sha: "abcdef1234" } };
+		const base = {
+			title: "Add a thing",
+			state: "open",
+			merged: false,
+			draft: false,
+			mergeable: true,
+			head: { sha: "abcdef1234" },
+		};
 		this.fake.gitea["drew/app/pulls/7"] = { ...base, ...change };
 	}
 
@@ -83,6 +90,12 @@ export class GiteaPull {
 		this.fake.gitea["drew/app/commits/abcdef1234/status"] = {
 			statuses: statuses.map(([context, status], id) => ({ id, context, status, target_url: `/runs/${id}` })),
 		};
+	}
+
+	review(login: string, state: string, more: object = {}): void {
+		const reviews = this.fake.gitea["drew/app/pulls/7/reviews"] as unknown[];
+		const at = { submitted_at: "2026-01-02T03:04:05Z", html_url: "u", comments_count: 0, dismissed: false };
+		reviews.push({ id: reviews.length + 1, user: { login }, state, body: "", ...at, ...more });
 	}
 
 	comment(login: string, body: string): void {

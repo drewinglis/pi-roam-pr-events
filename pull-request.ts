@@ -24,7 +24,11 @@ export type Note = {
 };
 
 export type PullRequest = {
+	readonly title: string;
 	readonly state: "open" | "merged" | "closed";
+	readonly draft: boolean;
+	/** What its reviews come to: `null` while none decides. */
+	readonly review: "approved" | "changes" | null;
 	readonly head: string;
 	/** `null`: the forge doesn't say now. */
 	readonly conflict: boolean | null;

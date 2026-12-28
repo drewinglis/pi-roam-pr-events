@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { type Ctx, invalid, type PiRoamPrincipal, type SessionId, type Static } from "@earendil-works/pi-roam/v1";
+import { CardStore, cardOf } from "./cards.ts";
 import { startOf } from "./news.ts";
 import type { PrStatus } from "./own.ts";
 import { type Address, addressOf, type PullRequest, reasonOf } from "./pull-request.ts";
@@ -42,6 +43,8 @@ export async function subscribe(
 			failureTold: false,
 		};
 		await store.put({ session, url: address.url, id: randomUUID(), state }, ctx);
+		const cards = await ctx.get(CardStore, {});
+		await cards.add({ session, card: cardOf(address, pull, state.seen.conflict) }, ctx);
 	}
 	return statusOf(address, pull);
 }
@@ -57,6 +60,7 @@ export async function unsubscribe(
 	// A paused one stays, or subscribing anew would get around the pause.
 	if (watch === undefined || watch.state.paused) return { stopped: false };
 	await store.remove({ session, url, id: watch.id }, ctx);
+	await (await ctx.get(CardStore, {})).remove({ session, url, ended: false }, ctx);
 	return { stopped: true };
 }
 

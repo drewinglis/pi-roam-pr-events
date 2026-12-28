@@ -18,6 +18,20 @@ session's main agent. `subscribe` answers how the pull request stands now, and o
 
 People can switch the tools off for a place, under **Pull request events** in its settings.
 
+## The widget tray
+
+With [pi-roam-widgets](https://github.com/drewinglis/pi-roam-widgets) installed too, a card beside the chat lists the
+session's pull requests, each with its link, its CI and one state: the first of merged, closed, merge conflicts, changes
+requested, draft, approved and ready for review that holds.
+
+- It is as new as the last read, so up to an interval old.
+- A merged or closed one stays until a person dismisses it. One the agent stops watching goes at once.
+- One that can't be read for 15 minutes says so, and keeps its last state.
+- On Gitea, a draft never shows a new conflict: Gitea calls every draft unmergeable.
+
+Without the tray, everything else works. Pi Roam then notes once per page load that nothing serves
+`drewinglis.widgets.widgets`, which is harmless.
+
 ## Settings
 
 `drewinglis.pr-events.json`, beside Pi's `pi.json`, is read again whenever it changes:

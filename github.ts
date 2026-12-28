@@ -30,7 +30,13 @@ type Rollup = {
 	readonly contexts: { readonly totalCount: number; readonly nodes: readonly Context[] };
 };
 type Pull = {
+	readonly title: string;
 	readonly state: "OPEN" | "MERGED" | "CLOSED";
+	readonly isDraft: boolean;
+	/** `null` where the repository requires no review. */
+	readonly reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
+	/** Each reviewer's last approval, request for changes or dismissal of one. */
+	readonly latestOpinionatedReviews: { readonly nodes: readonly { readonly state: string }[] } | null;
 	readonly mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN";
 	readonly headRefOid: string;
 	readonly commits: { readonly nodes: readonly { readonly commit: { readonly statusCheckRollup: Rollup | null } }[] };
@@ -67,7 +73,8 @@ type Answer = {
 };
 
 const FIELDS = `
-	state mergeable headRefOid
+	title state isDraft mergeable headRefOid reviewDecision
+	latestOpinionatedReviews(first: 20) { nodes { state } }
 	commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: ${CHECKS_READ}) { totalCount nodes {
 		__typename
 		... on CheckRun { id name status conclusion detailsUrl }
@@ -150,6 +157,9 @@ async function ask(batch: readonly Address[], signal: AbortSignal): Promise<Answ
 function pullRequestOf(pull: Pull, checksHidden: boolean, url: string): PullRequest {
 	const rollup = pull.commits.nodes[0]?.commit.statusCheckRollup ?? null;
 	return {
+		title: pull.title,
+		draft: pull.isDraft,
+		review: reviewOf(pull),
 		state: pull.state === "OPEN" ? "open" : pull.state === "MERGED" ? "merged" : "closed",
 		head: pull.headRefOid,
 		conflict: pull.mergeable === "UNKNOWN" ? null : pull.mergeable === "CONFLICTING",
@@ -175,6 +185,13 @@ function pullRequestOf(pull: Pull, checksHidden: boolean, url: string): PullRequ
 			}),
 		],
 	};
+}
+
+function reviewOf({ reviewDecision, latestOpinionatedReviews }: Pull): PullRequest["review"] {
+	if (reviewDecision === "REVIEW_REQUIRED") return null;
+	if (reviewDecision !== null) return reviewDecision === "APPROVED" ? "approved" : "changes";
+	const states = latestOpinionatedReviews?.nodes.map(({ state }) => state) ?? [];
+	return states.includes("CHANGES_REQUESTED") ? "changes" : states.includes("APPROVED") ? "approved" : null;
 }
 
 function checksOf({ state, contexts }: Rollup, url: string): Check[] {

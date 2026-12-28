@@ -13,6 +13,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl } from "@earendil-works/pi-roam/v1/sessions";
+import { CardStore, cardOf } from "./cards.ts";
 import { readGitea } from "./gitea.ts";
 import { readGitHub } from "./github.ts";
 import { newsOf } from "./news.ts";
@@ -96,7 +97,7 @@ export async function pass(
 			.filter(({ session }) => live.has(session))
 			.map(async (watch) => {
 				const after = watch.state.outbox === null ? watch : await deliver(host, watch, ctx);
-				if (after !== undefined && !after.state.paused) due.push(after);
+				if (after !== undefined) due.push(after);
 			}),
 	);
 	if (due.length === 0) return undefined;
@@ -108,11 +109,32 @@ export async function pass(
 		due.map(async (watch) => {
 			const pull = pulls.get(watch.url) ?? new ReadError("not read");
 			const { state, lines } = step(watch, pull, settings, now);
-			if (lines.length > 0) await post(host, { ...watch, state }, lines, now, ctx);
+			await show(watch, state, pull, ctx);
+			if (watch.state.paused) {
+				// Its session was told that the watching stopped: no message, only its card goes on.
+				if (state.ended) await store.remove({ session: watch.session, url: watch.url, id: watch.id }, ctx);
+				else if (JSON.stringify(state) !== JSON.stringify(watch.state))
+					await store.update({ ...watch, state }, ctx);
+			} else if (lines.length > 0) await post(host, { ...watch, state }, lines, now, ctx);
 			else if (JSON.stringify(state) !== JSON.stringify(watch.state)) await store.update({ ...watch, state }, ctx);
 		}),
 	);
 	return budget;
+}
+
+/** Brings `watch`'s card in the tray up to date, a paused one's too. */
+async function show(
+	{ session, url }: Watch,
+	state: WatchState,
+	pull: PullRequest | Error,
+	ctx: Ctx<PiRoamPrincipal>,
+): Promise<void> {
+	const cards = await ctx.get(CardStore, {});
+	const address = addressOf(url);
+	if (pull instanceof Error) {
+		if (state.failureTold) await cards.failing({ session, url }, ctx);
+	} else if (address !== undefined)
+		await cards.update({ session, card: cardOf(address, pull, state.seen.conflict) }, ctx);
 }
 
 /** What `pull` makes of `watch`, and what to tell its session. */
