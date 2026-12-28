@@ -55,14 +55,20 @@ function Row({ card, onDismiss }: { readonly card: PrCard; readonly onDismiss: (
 				</Link>
 				<span className={styles.repo}>{`${repo} #${number}`}</span>
 				<span className={styles.status}>
-					<Chip.Root density="compact" semantic={SEMANTIC[state]} variant="soft">
+					<Chip.Root className={styles.chip} density="compact" semantic={SEMANTIC[state]} variant="soft">
 						<Chip.Label>{t(state)}</Chip.Label>
 					</Chip.Root>
 					{failing ? <span data-ci="failed">{t("unreadable")}</span> : ended ? null : <Ci ci={card.ci} />}
 				</span>
 			</div>
 			{ended && onDismiss !== undefined ? (
-				<IconButton aria-label={t("dismiss", title)} density="compact" hierarchy="tertiary" onClick={onDismiss}>
+				<IconButton
+					aria-label={t("dismiss", title)}
+					className={styles.dismiss}
+					density="compact"
+					hierarchy="tertiary"
+					onClick={onDismiss}
+				>
 					<CloseIcon />
 				</IconButton>
 			) : null}
