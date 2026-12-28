@@ -1,3 +1,14 @@
+## [0.2.0]
+
+### Added
+
+- A card of the session's pull requests in the widget tray, with `pi-roam-widgets` installed: each one's title, state and
+  CI. One watched since before this version shows once the agent subscribes to it again.
+
+### Changed
+
+- A paused subscription ends without a message when its pull request merges or closes.
+
 ## [0.1.0]
 
 ### Added

@@ -37,7 +37,14 @@ it("reads Gitea's reviews with their lines, and leaves drafts of them out", asyn
 		["lint", "skipped"],
 		["test", "pending"],
 	]);
-	const review = { user: { login: "drew" }, body: "", html_url: "u", submitted_at: AT, comments_count: 0 };
+	const review = {
+		user: { login: "drew" },
+		body: "",
+		html_url: "u",
+		submitted_at: AT,
+		comments_count: 0,
+		dismissed: false,
+	};
 	fake.gitea["drew/app/pulls/7/reviews"] = [
 		{ ...review, id: 1, state: "REQUEST_CHANGES", comments_count: 1 },
 		{ ...review, id: 2, state: "PENDING" },
@@ -64,6 +71,20 @@ it("doesn't call a Gitea draft a conflict", async () => {
 	assert.equal((await readGitea(gitea(), signal)).conflict, null);
 });
 
+it("takes each person's last review that decides, on Gitea", async () => {
+	const pull = new GiteaPull(fake);
+	const review = async () => (await readGitea(gitea(), signal)).review;
+	pull.review("ann", "COMMENT");
+	assert.equal(await review(), null);
+	pull.review("ann", "REQUEST_CHANGES");
+	pull.review("drew", "APPROVED");
+	assert.equal(await review(), "changes");
+	pull.review("ann", "APPROVED");
+	assert.equal(await review(), "approved");
+	pull.review("bob", "REQUEST_CHANGES", { dismissed: true });
+	assert.equal(await review(), "approved");
+});
+
 it("fails a Gitea read whole, rather than leave a part out", async () => {
 	new GiteaPull(fake);
 	delete fake.gitea["drew/app/pulls/7/reviews"];
@@ -79,6 +100,10 @@ it("reads many GitHub pull requests at once, tells an App from a person, and hid
 		url: "u",
 	});
 	const pull = {
+		title: "T",
+		isDraft: true,
+		reviewDecision: null,
+		latestOpinionatedReviews: { nodes: [{ state: "APPROVED" }, { state: "CHANGES_REQUESTED" }] },
 		state: "OPEN",
 		mergeable: "UNKNOWN",
 		headRefOid: "abc",
@@ -101,7 +126,7 @@ it("reads many GitHub pull requests at once, tells an App from a person, and hid
 		data: {
 			rateLimit: { limit: 100, remaining: 20 },
 			p0: { pullRequest: pull },
-			p1: { pullRequest: { ...pull, commits: { nodes: [rollup] } } },
+			p1: { pullRequest: { ...pull, reviewDecision: "APPROVED", commits: { nodes: [rollup] } } },
 			p2: null,
 		},
 		errors: [
@@ -116,6 +141,7 @@ it("reads many GitHub pull requests at once, tells an App from a person, and hid
 	assert.ok(first !== undefined && !(first instanceof Error) && second !== undefined && !(second instanceof Error));
 	assert.equal(first.checks, null);
 	assert.equal(first.conflict, null);
+	assert.deepEqual([first.title, first.draft, first.review, second.review], ["T", true, "changes", "approved"]);
 	assert.deepEqual(
 		first.notes.map(({ author }) => author),
 		["drewinglis", "drewinglis[bot]"],

@@ -1,12 +1,22 @@
 // The pure parts: addresses, what counts as news, and the config file's check.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { cardOf } from "../cards.ts";
 import { newsOf, type Seen, startOf } from "../news.ts";
 import { addressOf, type Check, type Note, type PullRequest } from "../pull-request.ts";
 import { DEFAULTS, settingsOf } from "../settings.ts";
 
 const HEAD = "abcdef1234567890";
-const open: PullRequest = { state: "open", head: HEAD, conflict: false, checks: [], notes: [] };
+const open: PullRequest = {
+	title: "Add a thing",
+	draft: false,
+	review: null,
+	state: "open",
+	head: HEAD,
+	conflict: false,
+	checks: [],
+	notes: [],
+};
 const check = (name: string, state: Check["state"], id = `${name} ${state}`): Check => ({
 	id,
 	name,
@@ -162,5 +172,26 @@ describe("settingsOf", () => {
 				"/forges/https:~1~1b.example/x",
 			],
 		);
+	});
+});
+
+describe("cardOf", () => {
+	const at = addressOf("https://github.com/drewinglis/home/pull/3")!;
+	const state = (change: Partial<PullRequest>, conflict = false) => cardOf(at, { ...open, ...change }, conflict).state;
+
+	it("says the one thing that matters most", () => {
+		assert.equal(state({ state: "merged" }, true), "merged");
+		assert.equal(state({ draft: true, review: "changes" }, true), "conflict");
+		assert.equal(state({ draft: true, review: "changes" }), "changes");
+		assert.equal(state({ draft: true, review: "approved" }), "draft");
+		assert.equal(state({ review: "approved" }), "approved");
+		assert.equal(state({}), "ready");
+	});
+
+	it("takes no single read's word for a conflict, and tells hidden checks from none", () => {
+		assert.equal(state({ conflict: true }), "ready");
+		assert.equal(cardOf(at, { ...open, checks: null }, false).ci, null);
+		const checks = [check("a", "passed"), check("b", "failed"), check("c", "pending")];
+		assert.deepEqual(cardOf(at, { ...open, checks }, false).ci, { passed: 1, pending: 1, failed: 1 });
 	});
 });

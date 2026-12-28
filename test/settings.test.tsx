@@ -1,11 +1,12 @@
 // The Settings part on page stand-ins.
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, defineFacet } from "@earendil-works/pi-roam/v1";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { type PageStandIns, pageStandIns, standIn, standInValue } from "@earendil-works/pi-roam/v1/testing/page";
 import { PageView, usePageView } from "@earendil-works/pi-roam/v1/web";
 import { waitFor } from "@testing-library/dom";
+import { Widgets } from "pi-roam-widgets/contract.web";
 import { PrEventsKind } from "../contract.ts";
 import web from "../web.tsx";
 
@@ -39,7 +40,10 @@ beforeEach(async () => {
 				})),
 			],
 			builtIns: ["things"],
-			facets: [{ name: "drewinglis.pr-events", facet: web }],
+			facets: [
+				{ name: "drewinglis.pr-events", facet: web },
+				{ name: "drewinglis.widgets", facet: defineFacet((host) => host.serve(Widgets, { compose: () => [] })) },
+			],
 			address: `/w/${pi}/t/${thing}/settings`,
 		},
 		context,
