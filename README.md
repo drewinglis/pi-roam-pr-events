@@ -1,2 +1,84 @@
-# pi-roam-pr-events
-Pi Roam plugin that wakes a session when the pull request it watches gets a CI result, a comment, a conflict or a merge
+# Pull request events
+
+A Pi Roam plugin (`drewinglis.pr-events`) that lets an agent watch a pull request on GitHub or Gitea and end its turn. A
+message wakes its session when something happens, also after a restart of Pi.
+
+## What wakes the agent
+
+- **CI finished**: once for a commit, when no check is pending in two reads in a row. It lists the failed checks with
+  their links. A check that fails again, or passes after failing, is told too.
+- **A comment or review** by someone on the forge's `commentAuthors` list, quoted, with a review's comments on lines.
+- **A conflict** with the base branch, once.
+- **A merge or close**, which also ends the watching.
+
+## For agents
+
+The tools are `subscribe({ url })`, `unsubscribe({ url })` and `list()`, in `drewinglis__pr_events__tools`, for a
+session's main agent. `subscribe` answers how the pull request stands now, and only later changes wake the agent.
+
+People can switch the tools off for a place, under **Pull request events** in its settings.
+
+## Settings
+
+`drewinglis.pr-events.json`, beside Pi's `pi.json`, is read again whenever it changes:
+
+```json
+{
+  "forges": {
+    "https://github.com": { "type": "github", "commentAuthors": ["octocat"] },
+    "https://git.example.com": { "type": "gitea", "commentAuthors": ["octocat"] }
+  },
+  "intervalSeconds": 30
+}
+```
+
+Without it, only GitHub works, and nobody's comments wake an agent.
+
+**Who to list.** An agent acts on what these people write, so list only people you'd let write to it. Anyone else's
+comment never wakes it. The next message names them, without their words. Don't list the account the agent itself
+comments as, or it answers itself. A GitHub App's login ends in `[bot]`, so it isn't taken for a person of the same name.
+
+**Tokens** come from git: whatever `git credential fill` answers for the forge, asked at each read. A GitHub App needs
+read access to pull requests, issues, checks and commit statuses. Without the last two, `subscribe` answers
+`checks: null` and CI never wakes the agent.
+
+## Requests
+
+The server reads each pull request once per interval, however many sessions watch it. On GitHub, one GraphQL request reads
+up to 20 of them for 1 to 5 points of an hourly budget of 5,000 or more. When less than a quarter of the budget is left,
+it reads every 5 minutes. On Gitea, a read takes at least 4 requests.
+
+## Limits
+
+- **News is up to two intervals late**: CI and conflicts wait for a second read that agrees.
+- **It pauses after 10 messages** when no person has written to the session in between, so an agent can't go on answering
+  itself. It resumes when the agent subscribes again after a person's message.
+- **Each read looks at the newest 30 comments and 30 reviews.** Edits to a comment are no news.
+- **A pull request that can't be read** for 15 minutes is told once, and tried on.
+- **An archived session** hears what it missed once it is restored.
+- **A session watches at most 20** pull requests.
+
+## Install
+
+```sh
+pi-roam plugin install git:github.com/drewinglis/pi-roam-pr-events
+```
+
+## Develop
+
+```sh
+npm install --ignore-scripts
+npm run format
+npm run check
+npm test
+npm run test:page
+```
+
+`npm test` starts a real Pi Roam server with a scripted model and a fake forge. `npm run test:page` draws the settings in
+jsdom.
+
+On NixOS, npm's Biome binary doesn't run: set `BIOME_BINARY` to one from nixpkgs or Biome's static `musl` build.
+
+## License
+
+[MIT](LICENSE)
