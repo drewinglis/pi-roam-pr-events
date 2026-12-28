@@ -2,7 +2,7 @@
 
 ### Changed
 
-- The states of pull requests have GitHub's colors, from Pi Roam's palette.
+- The states of pull requests have colors like GitHub's, from Pi Roam's palette.
 
 ## [0.2.1]
 

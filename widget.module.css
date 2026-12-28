@@ -60,28 +60,29 @@
 	font: var(--semantic-typography-ui-tertiary);
 }
 
-/* GitHub's colors for these states, as near as Elanor's palette has them; a draft's is the default. */
+/* GitHub's colors for these states, in Elanor's fills for text on them, which have no purple: merged takes the palette's
+ * shade that the others are. A draft's is the default. */
 .status > .chip {
-	--chip-fill: var(--primitive-color-graphite-600);
+	--chip-fill: var(--semantic-color-background-fill-primary-neutral);
 
 	margin-block: 0;
 	color: var(--semantic-color-text-on-primary-fill);
 }
 
 .status > .chip:is([data-state="ready"], [data-state="approved"]) {
-	--chip-fill: var(--primitive-color-turquoise-green-500);
+	--chip-fill: var(--semantic-color-background-fill-primary-positive);
 }
 
 .status > .chip[data-state="merged"] {
-	--chip-fill: var(--primitive-color-amethyst-violet-500);
+	--chip-fill: var(--primitive-color-amethyst-violet-600);
 }
 
 .status > .chip:is([data-state="closed"], [data-state="changes"]) {
-	--chip-fill: var(--primitive-color-coral-red-500);
+	--chip-fill: var(--semantic-color-background-fill-primary-negative);
 }
 
 .status > .chip[data-state="conflict"] {
-	--chip-fill: var(--primitive-color-cream-yellow-500);
+	--chip-fill: var(--semantic-color-background-fill-primary-warning);
 }
 
 .status > [data-ci="failed"] {
