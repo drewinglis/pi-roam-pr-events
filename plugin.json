@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "drewinglis.pr-events",
+	"version": "0.1.0",
+	"title": "Pull request events",
+	"description": "Lets an agent watch a GitHub or Gitea pull request: a message wakes its session when CI finishes, a comment arrives, a conflict appears, or it merges or closes.",
+	"icon": "call_split",
+	"requires": ["pi.harness", "pi.sessions"]
+}
