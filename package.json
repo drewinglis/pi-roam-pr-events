@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-pr-events",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"private": true,
 	"license": "MIT",
 	"description": "Wakes a Pi Roam session when the pull request it watches gets a CI result, a comment, a conflict or a merge.",

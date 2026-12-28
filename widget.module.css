@@ -60,8 +60,28 @@
 	font: var(--semantic-typography-ui-tertiary);
 }
 
+/* GitHub's colors for these states, as near as Elanor's palette has them; a draft's is the default. */
 .status > .chip {
+	--chip-fill: var(--primitive-color-graphite-600);
+
 	margin-block: 0;
+	color: var(--semantic-color-text-on-primary-fill);
+}
+
+.status > .chip:is([data-state="ready"], [data-state="approved"]) {
+	--chip-fill: var(--primitive-color-turquoise-green-500);
+}
+
+.status > .chip[data-state="merged"] {
+	--chip-fill: var(--primitive-color-amethyst-violet-500);
+}
+
+.status > .chip:is([data-state="closed"], [data-state="changes"]) {
+	--chip-fill: var(--primitive-color-coral-red-500);
+}
+
+.status > .chip[data-state="conflict"] {
+	--chip-fill: var(--primitive-color-cream-yellow-500);
 }
 
 .status > [data-ci="failed"] {

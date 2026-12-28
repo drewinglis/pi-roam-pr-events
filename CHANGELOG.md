@@ -1,3 +1,9 @@
+## [0.2.2]
+
+### Changed
+
+- The states of pull requests have GitHub's colors, from Pi Roam's palette.
+
 ## [0.2.1]
 
 ### Changed
