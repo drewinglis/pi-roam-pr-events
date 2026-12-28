@@ -1,6 +1,6 @@
 // The session's pull requests, a card in the widget tray (pi-roam-widgets).
 
-import { Chip, type ChipSemantic, IconButton, Link } from "@earendil-works/elanor-react";
+import { Chip, IconButton, Link } from "@earendil-works/elanor-react";
 import { CloseIcon, ErrorLine, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { WidgetProps } from "pi-roam-widgets/contract.web";
 import { messages } from "./messages.ts";
@@ -8,16 +8,6 @@ import { type PrCard, PrCards } from "./own.ts";
 import styles from "./widget.module.css";
 
 const READ = ["cards"] as const;
-
-const SEMANTIC: Readonly<Record<PrCard["state"], ChipSemantic>> = {
-	merged: "positive",
-	closed: "neutral",
-	conflict: "negative",
-	changes: "warning",
-	draft: "neutral",
-	approved: "positive",
-	ready: "neutral",
-};
 
 export function PullRequestsWidget({ session }: WidgetProps) {
 	const hold = useHeld(PrCards, { session }, READ);
@@ -55,7 +45,7 @@ function Row({ card, onDismiss }: { readonly card: PrCard; readonly onDismiss: (
 				</Link>
 				<span className={styles.repo}>{`${repo} #${number}`}</span>
 				<span className={styles.status}>
-					<Chip.Root className={styles.chip} density="compact" semantic={SEMANTIC[state]} variant="soft">
+					<Chip.Root className={styles.chip} density="compact" data-state={state} variant="soft">
 						<Chip.Label>{t(state)}</Chip.Label>
 					</Chip.Root>
 					{failing ? <span data-ci="failed">{t("unreadable")}</span> : ended ? null : <Ci ci={card.ci} />}
