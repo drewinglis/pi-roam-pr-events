@@ -61,7 +61,7 @@
 }
 
 /* GitHub's colors for these states, in Elanor's fills for text on them, which have no purple: merged takes the palette's
- * shade that the others are. A draft's is the default. */
+ * 700, as its 600, the others' shade, is far more vivid than they are. A draft's is the default. */
 .status > .chip {
 	--chip-fill: var(--semantic-color-background-fill-primary-neutral);
 
@@ -74,7 +74,7 @@
 }
 
 .status > .chip[data-state="merged"] {
-	--chip-fill: var(--primitive-color-amethyst-violet-600);
+	--chip-fill: var(--primitive-color-amethyst-violet-700);
 }
 
 .status > .chip:is([data-state="closed"], [data-state="changes"]) {

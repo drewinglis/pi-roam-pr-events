@@ -1,3 +1,9 @@
+## [0.2.3]
+
+### Changed
+
+- A more muted purple for merged pull requests.
+
 ## [0.2.2]
 
 ### Changed
