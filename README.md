@@ -24,6 +24,9 @@ With [pi-roam-widgets](https://github.com/drewinglis/pi-roam-widgets) installed 
 session's pull requests, each with its link, its CI and one state: the first of merged, closed, merge conflicts, changes
 requested, draft, approved and ready for review that holds.
 
+- Those that need the most work come first: merge conflicts, changes requested, failed CI, draft, ready for review,
+  approved, closed, merged. Of the same kind, the newest comes first.
+- Only the first 5 show until a person presses **Show more**.
 - It is as new as the last read, so up to an interval old.
 - A merged or closed one stays until a person dismisses it. One the agent stops watching goes at once.
 - One that can't be read for 15 minutes says so, and keeps its last state.

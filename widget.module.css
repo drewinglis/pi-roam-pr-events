@@ -101,3 +101,19 @@
 	margin-inline-end: calc((var(--semantic-dimension-size-icon) - var(--semantic-dimension-size-small)) / 2);
 	font: var(--semantic-typography-ui-secondary);
 }
+
+.toggle {
+	--semantic-color-background-fill-ghost-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+	--semantic-color-background-fill-ghost-active: var(--semantic-color-background-fill-ghost-neutral-active);
+
+	margin-block-start: var(--semantic-dimension-space-gap-small);
+	padding-inline: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+@media (hover: hover) {
+	.toggle:hover {
+		color: var(--semantic-color-text-primary);
+	}
+}

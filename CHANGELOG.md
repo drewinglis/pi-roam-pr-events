@@ -1,3 +1,9 @@
+## [0.4.0]
+
+### Changed
+
+- The list of pull requests starts with those that need the most work, and shows 5 until a person asks for more.
+
 ## [0.3.0]
 
 ### Added
