@@ -7,7 +7,7 @@ import { startOf } from "./news.ts";
 import type { PrStatus } from "./own.ts";
 import { type Address, addressOf, type PullRequest, reasonOf } from "./pull-request.ts";
 import type { Settings } from "./settings.ts";
-import { WatchStore } from "./store.ts";
+import { type WatchState, WatchStore } from "./store.ts";
 import { readAll } from "./watcher.ts";
 
 const PER_SESSION = 20;
@@ -66,10 +66,14 @@ export async function unsubscribe(
 
 export async function list(session: SessionId, ctx: Ctx<PiRoamPrincipal>) {
 	const mine = await (await ctx.get(WatchStore, {})).ofSession({ session }, ctx);
-	return mine.map(({ url, state }) => ({
-		url,
-		state: state.paused ? "paused" : state.failingSince === null ? "watching" : "failing",
-	})) satisfies { url: string; state: "paused" | "watching" | "failing" }[];
+	return mine.map(({ url, state }) => ({ url, state: listedState(state) }));
+}
+
+export type ListedState = "paused" | "watching" | "failing";
+
+export function listedState({ paused, failingSince }: WatchState): ListedState {
+	if (paused) return "paused";
+	return failingSince === null ? "watching" : "failing";
 }
 
 function addressIn(text: string): Address {

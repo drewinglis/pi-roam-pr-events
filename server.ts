@@ -24,8 +24,10 @@ import {
 } from "@earendil-works/pi-roam/v1/server";
 import { serveToolSwitches } from "@earendil-works/pi-roam/v1/server/harness";
 import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
+import { Gauges } from "pi-roam-otel/contract.server";
 import { CardStore, serveCards } from "./cards.ts";
 import { PR_SWITCHES, PrEventsKind } from "./contract.ts";
+import { watchedGauge } from "./gauge.ts";
 import { Watches } from "./own.ts";
 import { prEventsPlugin } from "./plugin.ts";
 import { DEFAULTS, type Settings, settingsOf } from "./settings.ts";
@@ -86,6 +88,7 @@ export default defineFacet((host, self) => {
 		},
 	);
 
+	self.contribute(Gauges, [watchedGauge]);
 	self.contribute(ConfigFiles, [SettingsFile]);
 	contribute(host, WATCHER, (own) => {
 		const file = configFile(own, SettingsFile);

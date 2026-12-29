@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-pr-events",
-	"version": "0.2.3",
+	"version": "0.3.0",
 	"private": true,
 	"license": "MIT",
 	"description": "Wakes a Pi Roam session when the pull request it watches gets a CI result, a comment, a conflict or a merge.",
@@ -27,6 +27,7 @@
 		"test:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/page --test --test-timeout=120000 --test-force-exit \"test/*.test.tsx\""
 	},
 	"dependencies": {
+		"pi-roam-otel": "https://codeload.github.com/drewinglis/pi-roam-otel/tar.gz/09bae839bdfce5f0fab40bd60e38953f4ab3b7bc",
 		"pi-roam-widgets": "https://codeload.github.com/drewinglis/pi-roam-widgets/tar.gz/125aede1216459961cb90816916368f22c357d04"
 	}
 }
