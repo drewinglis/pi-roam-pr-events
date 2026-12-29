@@ -2,11 +2,14 @@
 // forge. The worker stops after 300 idle milliseconds, so what wakes a session here finds its worker gone.
 import assert from "node:assert/strict";
 import { cp, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, it } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import {
 	BACKGROUND_CONTEXT as context,
 	idOf,
@@ -61,9 +64,13 @@ beforeEach(async () => {
 	const plugin = join(folder, "plugin");
 	for (const file of await readdir(ROOT))
 		if (/^(plugin|package)\.json$|\.(tsx?|css)$/.test(file)) await cp(join(ROOT, file), join(plugin, file));
-	const widgets = "node_modules/pi-roam-widgets";
-	await cp(join(ROOT, widgets), join(plugin, widgets), { recursive: true });
-	t = await testServer({ plugins: [plugin, TEST_MODEL_PROVIDER] }, context);
+	for (const name of ["pi-roam-widgets", "pi-roam-otel"]) {
+		const dependency = join("node_modules", name);
+		await cp(join(ROOT, dependency), join(plugin, dependency), { recursive: true });
+	}
+	const otel = join(folder, "otel");
+	await cp(join(ROOT, "node_modules/pi-roam-otel"), otel, { recursive: true });
+	t = await testServer({ plugins: [plugin, otel, TEST_MODEL_PROVIDER] }, context);
 	owner = await machineOwner(t, context);
 	await writeFile(
 		join(t.dataDir, "drewinglis.pr-events.json"),
@@ -185,22 +192,23 @@ it("tells after a restart what happened while Pi was down", async () => {
 	assert.equal(count(await transcript(session), "News of"), 1);
 });
 
+async function archive(session: SessionId, archived: boolean): Promise<void> {
+	const pi = await t.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
+	const client = await t.client(owner, context);
+	await client.root(async (ctx) => {
+		const move = withTicks(await ctx.get(Workspace, { workspace: pi }), "move")!;
+		await move.archiveWorkspace({ workspace: session, archived }, ctx);
+	}, context);
+}
+
 it("tells an archived session what it missed once it is restored", async () => {
 	const session = await sessionWith([call("subscribe", { url: pull.url }), "Watching.", "Seen."]);
 	await say(session, "Watch it.");
 	await has(session, "Watching.");
-	const archive = async (archived: boolean) => {
-		const pi = await t.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
-		const client = await t.client(owner, context);
-		await client.root(async (ctx) => {
-			const move = withTicks(await ctx.get(Workspace, { workspace: pi }), "move")!;
-			await move.archiveWorkspace({ workspace: session, archived }, ctx);
-		}, context);
-	};
-	await archive(true);
+	await archive(session, true);
 	pull.comment("drew", "while archived");
 	await settle();
-	await archive(false);
+	await archive(session, false);
 	assert.equal(count(await has(session, "Seen."), "> while archived"), 1);
 });
 
@@ -216,6 +224,59 @@ it("reads one pull request once a pass for two sessions, and stops for the one t
 	await has(first, "Seen.");
 	await settle();
 	assert.equal(count(await transcript(second), "News of"), 0);
+});
+
+/** What a collector is sent of the watched pull requests, by state; it waits for `wanted`. */
+async function watchedCounts(): Promise<{ is(wanted: Record<string, number>): Promise<void>; close(): void }> {
+	let counts: Record<string, number> = {};
+	const collector = createServer(async (request, response) => {
+		let text = "";
+		for await (const chunk of request) text += chunk;
+		const metrics: { name: string; gauge?: { dataPoints: Point[] } }[] =
+			JSON.parse(text).resourceMetrics[0].scopeMetrics[0].metrics;
+		const points = metrics.find(({ name }) => name === "pi_roam.pr_events.watched")?.gauge?.dataPoints ?? [];
+		counts = Object.fromEntries(points.map((point) => [point.attributes[0]!.value.stringValue, point.asDouble]));
+		response.end("{}");
+	});
+	await new Promise<void>((resolve) => collector.listen(0, "127.0.0.1", resolve));
+	const endpoint = `http://127.0.0.1:${(collector.address() as AddressInfo).port}/v1/metrics`;
+	await writeFile(join(t.dataDir, "drewinglis.otel.json"), JSON.stringify({ endpoint, intervalSeconds: 1 }));
+	return {
+		is: async (wanted) => {
+			const end = Date.now() + 15_000;
+			while (!isDeepStrictEqual(counts, wanted)) {
+				assert.ok(Date.now() < end, `not ${JSON.stringify(wanted)}: ${JSON.stringify(counts)}`);
+				await sleep(100);
+			}
+		},
+		close: () => collector.close(),
+	};
+}
+type Point = { attributes: { value: { stringValue: string } }[]; asDouble: number };
+
+it("exports how many pull requests are watched, one of two sessions once and an archived session's not", async () => {
+	const none = { watching: 0, failing: 0, paused: 0 };
+	const counts = await watchedCounts();
+	try {
+		await counts.is(none);
+		const script = [call("subscribe", { url: pull.url }), "Watching."];
+		const first = await sessionWith(script);
+		const second = await sessionWith([...script, call("unsubscribe", { url: pull.url }), "Stopped."]);
+		for (const session of [first, second]) {
+			await say(session, "Watch it.");
+			await has(session, "Watching.");
+		}
+		await settle();
+		await counts.is({ ...none, watching: 1 });
+		await say(second, "Stop.");
+		await has(second, "Stopped.");
+		await settle();
+		await counts.is({ ...none, watching: 1 });
+		await archive(first, true);
+		await counts.is(none);
+	} finally {
+		counts.close();
+	}
 });
 
 it("pauses after ten messages with no person's, and resumes only once one writes", async () => {

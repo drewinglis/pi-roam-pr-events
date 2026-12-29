@@ -1,3 +1,9 @@
+## [0.3.0]
+
+### Added
+
+- The count of watched pull requests as a metric, `pi_roam.pr_events.watched`, with `pi-roam-otel` installed.
+
 ## [0.2.3]
 
 ### Changed

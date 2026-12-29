@@ -32,6 +32,19 @@ requested, draft, approved and ready for review that holds.
 Without the tray, everything else works. Pi Roam then notes once per page load that nothing serves
 `drewinglis.widgets.widgets`, which is harmless.
 
+## The metric
+
+With [pi-roam-otel](https://github.com/drewinglis/pi-roam-otel) 0.2.0 or newer installed too, the gauge
+`pi_roam.pr_events.watched` (in Prometheus, `pi_roam_pr_events_watched`) counts the watched pull requests by `state`:
+`watching`, `failing` (can't be read now) or `paused`. One that several sessions watch counts once. Those of archived
+sessions don't count.
+
+```promql
+sum(pi_roam_pr_events_watched)
+```
+
+Without it, everything else works. Pi Roam then notes that nothing serves `drewinglis.otel.gauges`, which is harmless.
+
 ## Settings
 
 `drewinglis.pr-events.json`, beside Pi's `pi.json`, is read again whenever it changes:
