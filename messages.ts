@@ -21,6 +21,8 @@ export const messages = prEventsPlugin.messages({
 		ciFailed: (failed: number, all: number) => `CI: ${failed} of ${all} failed`,
 		ciHidden: "CI can't be read",
 		unreadable: "Can't be read now",
+		showMore: (count: number) => `Show ${count} more`,
+		showLess: "Show less",
 		dismiss: (title: string) => `Dismiss ${title}`,
 	},
 });

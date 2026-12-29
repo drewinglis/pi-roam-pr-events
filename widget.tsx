@@ -1,24 +1,39 @@
 // The session's pull requests, a card in the widget tray (pi-roam-widgets).
 
-import { Chip, IconButton, Link } from "@earendil-works/elanor-react";
-import { CloseIcon, ErrorLine, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { Button, Chip, IconButton, Link } from "@earendil-works/elanor-react";
+import {
+	CloseIcon,
+	ErrorLine,
+	ExpandLessIcon,
+	ExpandMoreIcon,
+	useAction,
+	useHeld,
+	useMessages,
+} from "@earendil-works/pi-roam/v1/web";
 import type { WidgetProps } from "pi-roam-widgets/contract.web";
+import { useState } from "react";
 import { messages } from "./messages.ts";
 import { type PrCard, PrCards } from "./own.ts";
 import styles from "./widget.module.css";
 
 const READ = ["cards"] as const;
+/** How many show before a person asks for more. */
+const SHOWN = 5;
 
 export function PullRequestsWidget({ session }: WidgetProps) {
+	const { t } = useMessages(messages);
+	const [open, setOpen] = useState(false);
 	const hold = useHeld(PrCards, { session }, READ);
 	const action = useAction(hold.kind === "ready" ? hold.held : undefined);
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
 	if (hold.kind !== "ready" || hold.held.data.cards.length === 0) return null;
 	const { edit } = hold.held.can;
+	const cards = hold.held.data.cards;
+	const more = cards.length - SHOWN;
 	return (
 		<>
 			<ul className={styles.list}>
-				{hold.held.data.cards.map((card) => (
+				{(open ? cards : cards.slice(0, SHOWN)).map((card) => (
 					<Row
 						card={card}
 						key={card.url}
@@ -28,6 +43,18 @@ export function PullRequestsWidget({ session }: WidgetProps) {
 					/>
 				))}
 			</ul>
+			{more > 0 ? (
+				<Button
+					aria-expanded={open}
+					className={styles.toggle}
+					density="compact"
+					hierarchy="tertiary"
+					iconEnd={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+					onClick={() => setOpen(!open)}
+				>
+					{open ? t("showLess") : t("showMore", more)}
+				</Button>
+			) : null}
 			<ErrorLine text={action.error} />
 		</>
 	);

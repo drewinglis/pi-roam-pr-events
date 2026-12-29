@@ -56,7 +56,7 @@ export const PrCard = obj({
 });
 export type PrCard = Static<typeof PrCard>;
 
-/** The pull requests a session subscribed to, the newest first, for whoever is present in it. */
+/** The pull requests a session subscribed to, in the settings' order and then the newest first, for whoever is present in it. */
 export const PrCards = prEventsPlugin.remote("cards", {
 	version: 1,
 	params: { session: SessionId },

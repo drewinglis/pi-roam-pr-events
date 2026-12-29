@@ -75,7 +75,7 @@ it("draws nothing without pull requests, then each with its link, state and CI",
 		card(5, { state: "changes", ci: { passed: 0, pending: 0, failed: 0 } }),
 		card(6, { state: "merged" }),
 	]);
-	await page.screen.findByText("Change 1");
+	await page.user.click(await page.screen.findByRole("button", { name: "Show 1 more" }));
 	assert.deepEqual(
 		page.screen.getAllByRole("listitem").map((row) => row.textContent),
 		[
@@ -94,6 +94,21 @@ it("draws nothing without pull requests, then each with its link, state and CI",
 	cards.set([]);
 	await waitFor(() => assert.ok(page.screen.queryByRole("list") === null));
 	assert.deepEqual(page.errors, []);
+});
+
+const shown = () => page.screen.getAllByRole("link").map((link) => Number(link.textContent?.replace("Change ", "")));
+
+it("shows 5, and the others while a person asks for them", async () => {
+	cards.set([1, 2, 3, 4, 5].map((number) => card(number, {})));
+	render();
+	await page.screen.findByText("Change 5");
+	assert.ok(page.screen.queryByRole("button") === null);
+
+	cards.set([1, 2, 3, 4, 5, 6, 7].map((number) => card(number, {})));
+	await page.user.click(await page.screen.findByRole("button", { name: "Show 2 more", expanded: false }));
+	assert.deepEqual(shown(), [1, 2, 3, 4, 5, 6, 7]);
+	await page.user.click(page.screen.getByRole("button", { name: "Show less", expanded: true }));
+	assert.deepEqual(shown(), [1, 2, 3, 4, 5]);
 });
 
 it("offers to dismiss only what merged or closed", async () => {

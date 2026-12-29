@@ -20,10 +20,13 @@ import {
 	SessionId,
 	str,
 } from "@earendil-works/pi-roam/v1";
-import { callerOfPrincipal, givesTo } from "@earendil-works/pi-roam/v1/server";
+import { callerOfPrincipal, configFile, givesTo } from "@earendil-works/pi-roam/v1/server";
+import { sorted } from "./order.ts";
 import { PrCard, PrCards } from "./own.ts";
 import { prEventsPlugin } from "./plugin.ts";
 import type { Address, PullRequest } from "./pull-request.ts";
+import { DEFAULTS } from "./settings.ts";
+import { SettingsFile, settingsIn } from "./settings-file.ts";
 
 /** The most cards a session's list shows. */
 const CARDS_MAX = 50;
@@ -129,8 +132,12 @@ export function serveCards(host: FacetHost<PiRoamPrincipal>): void {
 		({ session }, _principal, _admitted, self) => {
 			const store = self.get(CardStore, {});
 			const found = self.liveQuery(store.cards.ofSession, { session }, { first: CARDS_MAX });
+			const file = self.follow(configFile(self, SettingsFile).attach);
 			return {
-				cards: self.derive([found], ([{ rows }]) => [...rows]),
+				cards: self.derive([found, file], ([{ rows }, state]) => {
+					const { read } = settingsIn(state);
+					return sorted(rows, "order" in read ? read.order : DEFAULTS.order);
+				}),
 				dismiss: async ({ url }, ctx) => {
 					if (!(await store.remove({ session, url, ended: true }, ctx)))
 						throw invalid("args", "pr-events: only a merged or closed pull request can be dismissed");

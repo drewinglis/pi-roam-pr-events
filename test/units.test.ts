@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { cardOf } from "../cards.ts";
 import { newsOf, type Seen, startOf } from "../news.ts";
+import { DEFAULT_ORDER, sorted } from "../order.ts";
+import type { PrCard } from "../own.ts";
 import { addressOf, type Check, type Note, type PullRequest } from "../pull-request.ts";
 import { DEFAULTS, settingsOf } from "../settings.ts";
 
@@ -172,6 +174,49 @@ describe("settingsOf", () => {
 				"/forges/https:~1~1b.example/x",
 			],
 		);
+	});
+});
+
+describe("the list's order", () => {
+	const card = (number: number, state: PrCard["state"], failed = 0): PrCard => ({
+		...{ url: `https://forge/${number}`, title: "", repo: "app", number, failing: false },
+		...{ state, ci: { passed: 1, pending: 0, failed } },
+	});
+	const numbers = (cards: readonly PrCard[]) => cards.map(({ number }) => number);
+
+	it("puts the most work first, and keeps equals as they were", () => {
+		const cards = [
+			card(1, "merged", 1),
+			card(2, "closed"),
+			card(3, "ready"),
+			card(4, "draft"),
+			card(5, "approved"),
+			card(6, "ready"),
+			card(7, "approved", 1),
+			card(8, "changes", 1),
+			card(9, "conflict"),
+		];
+		assert.deepEqual(numbers(sorted(cards, DEFAULT_ORDER)), [9, 8, 7, 5, 4, 3, 6, 2, 1]);
+	});
+
+	it("starts with what the settings name, and goes on with the others", () => {
+		const settings = settingsOf({ order: ["merged", "ready"] });
+		assert.ok("order" in settings);
+		assert.deepEqual(settings.order, [
+			...["merged", "ready", "conflict", "changes"],
+			...["ciFailed", "approved", "draft", "closed"],
+		]);
+	});
+
+	it("refuses an unknown kind, one named twice, and no list", () => {
+		for (const order of [["open"], ["draft", "draft"], "draft", null]) {
+			const problems = settingsOf({ order });
+			assert.ok(Array.isArray(problems));
+			assert.deepEqual(
+				problems.map(({ at }) => at),
+				["/order"],
+			);
+		}
 	});
 });
 
