@@ -1,5 +1,7 @@
 // The plugin's config file, `drewinglis.pr-events.json`, checked by hand so each problem names its field.
 
+import { DEFAULT_ORDER, type Rank } from "./order.ts";
+
 export type Forge = {
 	readonly type: "github" | "gitea";
 	/** The logins whose comments wake an agent, in lower case. */
@@ -10,6 +12,8 @@ export type Settings = {
 	/** By origin (`https://github.com`). */
 	readonly forges: ReadonlyMap<string, Forge>;
 	readonly intervalMs: number;
+	/** The list's order, with every rank. */
+	readonly order: readonly Rank[];
 };
 
 /** A field that keeps the file from applying. */
@@ -21,15 +25,20 @@ const INTERVAL_SECONDS = 30;
 export const DEFAULTS: Settings = {
 	forges: new Map([["https://github.com", { type: "github", commentAuthors: new Set() }]]),
 	intervalMs: INTERVAL_SECONDS * 1000,
+	order: DEFAULT_ORDER,
 };
 
 /** The settings `value` (the file's raw object) makes, or every problem it has. */
 export function settingsOf(value: Readonly<Record<string, unknown>>): Settings | readonly Problem[] {
 	const problems: Problem[] = [];
-	const { $schema: _schema, forges = {}, intervalSeconds = INTERVAL_SECONDS, ...unknown } = value;
+	const { $schema: _schema, forges = {}, intervalSeconds = INTERVAL_SECONDS, order = [], ...unknown } = value;
 	for (const key of Object.keys(unknown)) problems.push({ at: pointer(key), text: "unknown field" });
 	if (typeof intervalSeconds !== "number" || !(intervalSeconds >= 1 && intervalSeconds <= 3600))
 		problems.push({ at: "/intervalSeconds", text: "must be a number from 1 to 3600" });
+	const ranked =
+		Array.isArray(order) && order.every(isRank) && new Set(order).size === order.length ? order : undefined;
+	if (ranked === undefined)
+		problems.push({ at: "/order", text: `must be a list of some of these, each once: ${DEFAULT_ORDER.join(", ")}` });
 	const read = new Map(DEFAULTS.forges);
 	if (!isObject(forges)) problems.push({ at: "/forges", text: "must be an object" });
 	else {
@@ -50,9 +59,15 @@ export function settingsOf(value: Readonly<Record<string, unknown>>): Settings |
 			}
 		}
 	}
-	if (problems.length > 0) return problems;
-	return { forges: read, intervalMs: (intervalSeconds as number) * 1000 };
+	if (problems.length > 0 || ranked === undefined) return problems;
+	return {
+		forges: read,
+		intervalMs: (intervalSeconds as number) * 1000,
+		order: [...ranked, ...DEFAULT_ORDER.filter((rank) => !ranked.includes(rank))],
+	};
 }
+
+const isRank = (value: unknown): value is Rank => (DEFAULT_ORDER as readonly unknown[]).includes(value);
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);

@@ -34,6 +34,7 @@ import {
 	testServer,
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
+import { CardStore } from "../cards.ts";
 import { type PrCard, PrCards } from "../own.ts";
 import { type Fake, fakeForge, GiteaPull, gitCredential } from "./forges.ts";
 
@@ -72,11 +73,18 @@ beforeEach(async () => {
 	await cp(join(ROOT, "node_modules/pi-roam-otel"), otel, { recursive: true });
 	t = await testServer({ plugins: [plugin, otel, TEST_MODEL_PROVIDER] }, context);
 	owner = await machineOwner(t, context);
-	await writeFile(
-		join(t.dataDir, "drewinglis.pr-events.json"),
-		JSON.stringify({ forges: { [fake.origin]: { type: "gitea", commentAuthors: ["drew"] } }, intervalSeconds: 1 }),
-	);
+	await configure({});
 });
+
+const configure = (more: object) =>
+	writeFile(
+		join(t.dataDir, "drewinglis.pr-events.json"),
+		JSON.stringify({
+			forges: { [fake.origin]: { type: "gitea", commentAuthors: ["drew"] } },
+			intervalSeconds: 1,
+			...more,
+		}),
+	);
 
 afterEach(async () => {
 	await t?.close(context);
@@ -350,6 +358,28 @@ it("shows a card that follows the pull request, and stays after the merge until 
 	assert.equal((await cards(session, () => true)).length, 1);
 	await dismiss(session);
 	await cards(session, ({ length }) => length === 0);
+});
+
+it("sorts the cards by the settings, also when these change", async () => {
+	const session = await sessionWith([]);
+	await t.host.root(async (ctx) => {
+		const store = await ctx.get(CardStore, {});
+		for (const [index, state] of (["merged", "approved", "draft", "conflict"] as const).entries()) {
+			const url = `https://forge.example/d/app/pulls/${index}`;
+			const card = { url, title: state, repo: "app", number: index, state, ci: null, failing: false };
+			await store.add({ session, card }, ctx);
+		}
+	}, context);
+	const are = (...wanted: string[]) =>
+		cards(session, (now) =>
+			isDeepStrictEqual(
+				now.map(({ state }) => state),
+				wanted,
+			),
+		);
+	await are("conflict", "approved", "draft", "merged");
+	await configure({ order: ["draft", "merged"] });
+	await are("draft", "merged", "conflict", "approved");
 });
 
 it("takes the card away when the agent stops watching", async () => {

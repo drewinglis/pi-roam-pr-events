@@ -24,8 +24,8 @@ With [pi-roam-widgets](https://github.com/drewinglis/pi-roam-widgets) installed 
 session's pull requests, each with its link, its CI and one state: the first of merged, closed, merge conflicts, changes
 requested, draft, approved and ready for review that holds.
 
-- Those that need the most work come first: merge conflicts, changes requested, failed CI, draft, ready for review,
-  approved, closed, merged. Of the same kind, the newest comes first.
+- Those that need the most work come first: merge conflicts, changes requested, failed CI, approved, draft, ready for
+  review, closed, merged. Of the same kind, the newest comes first. The setting `order` changes this.
 - Only the first 5 show until a person presses **Show more**.
 - It is as new as the last read, so up to an interval old.
 - A merged or closed one stays until a person dismisses it. One the agent stops watching goes at once.
@@ -58,11 +58,15 @@ Without it, everything else works. Pi Roam then notes that nothing serves `drewi
     "https://github.com": { "type": "github", "commentAuthors": ["octocat"] },
     "https://git.example.com": { "type": "gitea", "commentAuthors": ["octocat"] }
   },
-  "intervalSeconds": 30
+  "intervalSeconds": 30,
+  "order": ["conflict", "changes", "ciFailed", "approved", "draft", "ready", "closed", "merged"]
 }
 ```
 
 Without it, only GitHub works, and nobody's comments wake an agent.
+
+**`order`** sorts the list in the widget tray; above is the default. Kinds you leave out follow in the default order, so
+`["approved"]` only moves approved ones to the top. `ciFailed` is an approved, draft or ready one with a failed check.
 
 **Who to list.** An agent acts on what these people write, so list only people you'd let write to it. Anyone else's
 comment never wakes it. The next message names them, without their words. Don't list the account the agent itself

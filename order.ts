@@ -1,12 +1,23 @@
 import type { PrCard } from "./own.ts";
 
-/** What a pull request needs, the most work first. */
-const ORDER = ["conflict", "changes", "ciFailed", "draft", "ready", "approved", "closed", "merged"] as const;
+/** What the list sorts by: a card's state, or its failed CI. In the default order, the most work first. */
+export const DEFAULT_ORDER = [
+	"conflict",
+	"changes",
+	"ciFailed",
+	"approved",
+	"draft",
+	"ready",
+	"closed",
+	"merged",
+] as const satisfies readonly (PrCard["state"] | "ciFailed")[];
+export type Rank = (typeof DEFAULT_ORDER)[number];
 
-function rankOf({ state, ci }: PrCard): number {
+function rankOf({ state, ci }: PrCard): Rank {
 	const waits = state === "draft" || state === "ready" || state === "approved";
-	return ORDER.indexOf(waits && ci !== null && ci.failed > 0 ? "ciFailed" : state);
+	return waits && ci !== null && ci.failed > 0 ? "ciFailed" : state;
 }
 
-/** `cards` with those that need the most work first; equals keep their order. */
-export const byWork = (cards: readonly PrCard[]): PrCard[] => cards.toSorted((a, b) => rankOf(a) - rankOf(b));
+/** `cards` in `order`, which has every rank; equals keep their order. */
+export const sorted = (cards: readonly PrCard[], order: readonly Rank[]): PrCard[] =>
+	cards.toSorted((a, b) => order.indexOf(rankOf(a)) - order.indexOf(rankOf(b)));

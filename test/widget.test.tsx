@@ -79,11 +79,11 @@ it("draws nothing without pull requests, then each with its link, state and CI",
 	assert.deepEqual(
 		page.screen.getAllByRole("listitem").map((row) => row.textContent),
 		[
-			"Change 2app #2Merge conflictsCI: 2 of 6 failed",
-			"Change 5app #5Changes requested",
-			"Change 3app #3DraftCI can't be read",
 			"Change 1app #1Ready for reviewCI: 1 of 2 done",
+			"Change 2app #2Merge conflictsCI: 2 of 6 failed",
+			"Change 3app #3DraftCI can't be read",
 			"Change 4app #4ApprovedCan't be read now",
+			"Change 5app #5Changes requested",
 			"Change 6app #6Merged",
 		],
 	);
@@ -97,21 +97,6 @@ it("draws nothing without pull requests, then each with its link, state and CI",
 });
 
 const shown = () => page.screen.getAllByRole("link").map((link) => Number(link.textContent?.replace("Change ", "")));
-
-it("puts those that need the most work first, and the newest first among equals", async () => {
-	const ci = { passed: 1, pending: 0, failed: 1 };
-	cards.set([card(1, { state: "merged", ci }), card(2, {}), card(3, { state: "approved", ci }), card(4, {})]);
-	render();
-	await page.screen.findByText("Change 1");
-	assert.deepEqual(shown(), [3, 2, 4, 1]);
-	cards.set([
-		card(1, { state: "merged" }),
-		card(2, { state: "closed" }),
-		card(3, { state: "conflict" }),
-		card(4, { ci }),
-	]);
-	await waitFor(() => assert.deepEqual(shown(), [3, 4, 2, 1]));
-});
 
 it("shows 5, and the others while a person asks for them", async () => {
 	cards.set([1, 2, 3, 4, 5].map((number) => card(number, {})));

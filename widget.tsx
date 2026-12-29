@@ -13,7 +13,6 @@ import {
 import type { WidgetProps } from "pi-roam-widgets/contract.web";
 import { useState } from "react";
 import { messages } from "./messages.ts";
-import { byWork } from "./order.ts";
 import { type PrCard, PrCards } from "./own.ts";
 import styles from "./widget.module.css";
 
@@ -29,7 +28,7 @@ export function PullRequestsWidget({ session }: WidgetProps) {
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
 	if (hold.kind !== "ready" || hold.held.data.cards.length === 0) return null;
 	const { edit } = hold.held.can;
-	const cards = byWork(hold.held.data.cards);
+	const cards = hold.held.data.cards;
 	const more = cards.length - SHOWN;
 	return (
 		<>

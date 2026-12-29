@@ -2,26 +2,9 @@
 // watched pull request.
 
 import { setTimeout as sleep } from "node:timers/promises";
-import {
-	allow,
-	constant,
-	contribute,
-	defineFacet,
-	deny,
-	invalid,
-	map,
-	reportError,
-	unknown,
-} from "@earendil-works/pi-roam/v1";
+import { allow, constant, contribute, defineFacet, deny, invalid, reportError } from "@earendil-works/pi-roam/v1";
 import { switchesValue } from "@earendil-works/pi-roam/v1/harness";
-import {
-	type ConfigEntryReport,
-	ConfigFiles,
-	configFile,
-	defineConfigFile,
-	type LayerRead,
-	ServerRuntime,
-} from "@earendil-works/pi-roam/v1/server";
+import { type ConfigEntryReport, ConfigFiles, configFile, ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { serveToolSwitches } from "@earendil-works/pi-roam/v1/server/harness";
 import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { Gauges } from "pi-roam-otel/contract.server";
@@ -30,32 +13,17 @@ import { PR_SWITCHES, PrEventsKind } from "./contract.ts";
 import { watchedGauge } from "./gauge.ts";
 import { Watches } from "./own.ts";
 import { prEventsPlugin } from "./plugin.ts";
-import { DEFAULTS, type Settings, settingsOf } from "./settings.ts";
+import { DEFAULTS, type Settings } from "./settings.ts";
+import { SettingsFile, settingsIn, WATCHER } from "./settings-file.ts";
 import { serveStore, WatchStore } from "./store.ts";
 import { list, subscribe, unsubscribe } from "./subscriptions.ts";
 import { pass } from "./watcher.ts";
-
-const WATCHER = prEventsPlugin.id("watcher");
 
 /** Below this share of a forge's request budget the loop slows, so the agents' own requests still pass. */
 const BUDGET_LOW = 0.25;
 const SLOW_MS = 5 * 60_000;
 
 const Switches = prEventsPlugin.thingValue(PrEventsKind, "switches", switchesValue(PR_SWITCHES));
-
-const SettingsFile = defineConfigFile({
-	name: "drewinglis.pr-events.json",
-	format: "jsonc",
-	schema: map(unknown()),
-	display: { "/*": "present" },
-	reporters: [WATCHER],
-});
-
-/** A layer's value: the one read, the last good one while it can't be read, none when the file is absent. */
-function valueIn(layer: LayerRead<Record<string, unknown>>): Record<string, unknown> | undefined {
-	if (layer.kind === "read") return layer.value;
-	return layer.kind === "unreadable" ? layer.held?.value : undefined;
-}
 
 export default defineFacet((host, self) => {
 	/** `undefined` until the file was looked for. */
@@ -95,9 +63,7 @@ export default defineFacet((host, self) => {
 		const runtime = own.registry(ServerRuntime);
 
 		own.on(own.follow(file.attach), ({ value: state }) => {
-			// The Pi's own file, else the device's.
-			const layer = valueIn(state.layers.pi) === undefined ? "admin" : "pi";
-			const read = settingsOf(valueIn(state.layers[layer]) ?? {});
+			const { layer, read } = settingsIn(state);
 			const entries: ConfigEntryReport[] = [];
 			if ("forges" in read) {
 				settings = read;
