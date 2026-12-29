@@ -27,7 +27,7 @@
 		"test:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/page --test --test-timeout=120000 --test-force-exit \"test/*.test.tsx\""
 	},
 	"dependencies": {
-		"pi-roam-otel": "https://codeload.github.com/drewinglis/pi-roam-otel/tar.gz/b78392cdece86af35cd4dfc0caac9b5a0b81b6e7",
+		"pi-roam-otel": "https://codeload.github.com/drewinglis/pi-roam-otel/tar.gz/09bae839bdfce5f0fab40bd60e38953f4ab3b7bc",
 		"pi-roam-widgets": "https://codeload.github.com/drewinglis/pi-roam-widgets/tar.gz/125aede1216459961cb90816916368f22c357d04"
 	}
 }
